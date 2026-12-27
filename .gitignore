@@ -1,1 +1,4 @@
 node_modules
+__pycache__/
+*-debug.log
+.claude/settings.local.json

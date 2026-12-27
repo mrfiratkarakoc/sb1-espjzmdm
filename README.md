@@ -9,7 +9,8 @@ Excel dosyaları analiz eden Dash tabanlı Python web uygulaması.
 - Otomatik işlem kategorilendirmesi (giden, komisyon, depozito, kira, tüketim)
 - KPI (Toplam Tutar, Ortalama, Maksimum, İşlem Sayısı vb.)
 - Excel ve PDF ihracatı
-- Supabase veritabanı entegrasyonu
+- Google ile giriş (Firebase Authentication)
+- Firestore veritabanı (her kullanıcı yalnızca kendi kayıtlarını görür)
 
 ## Proje Yapısı
 
@@ -17,10 +18,13 @@ Excel dosyaları analiz eden Dash tabanlı Python web uygulaması.
 project/
 ├── app.py                    # Ana Dash uygulaması
 ├── requirements.txt          # Bağımlılıklar
-├── .env                     # Supabase konfigürasyonu
+├── firebase-config.json     # Firebase web uygulaması ayarları (gizli değildir)
+├── firestore.rules          # Firestore güvenlik kuralları
+├── assets/firebase-auth.js  # Google ile giriş
 └── modules/
     ├── parser.py            # Excel dosya okuma ve sütun tespiti
-    ├── file_manager.py      # Dosya yönetimi ve Supabase entegrasyonu
+    ├── file_manager.py      # Dosya yönetimi
+    ├── firebase_backend.py  # Oturum doğrulama ve Firestore erişimi
     ├── kpi.py              # KPI hesaplaması ve görüntüleme
     ├── tables.py           # Tablo oluşturma ve filtreleme
     ├── exports.py          # Excel ve PDF ihracatı
@@ -41,10 +45,28 @@ python app.py
 
 Uygulama `http://localhost:8050` adresinde çalışır.
 
-## Veritabanı
+## Firebase
 
-Supabase tablosu otomatik olarak oluşturulur:
-- `uploaded_files` - Yüklenen dosya kayıtları
+Proje: `milano-city-1541-01`
+
+Veriler `users/{uid}/uploaded_files` koleksiyonunda tutulur. Sunucu, servis hesabı anahtarı
+kullanmaz; Firestore'a kullanıcının kimlik jetonuyla erişir.
+
+İlk kurulumda (Google girişini açmak ve kuralları yayımlamak için):
+
+1. Firebase Console > Authentication > Sign-in method bölümünden **Google**'ı etkinleştirin.
+2. Uygulamayı başka bir alan adında yayımlayacaksanız Authentication > Settings >
+   Authorized domains listesine ekleyin (`localhost` listede olmalı).
+3. Veritabanı yoksa Firebase Console > Firestore Database bölümünden oluşturun.
+4. Kuralları yayımlayın:
+
+```bash
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest deploy --only firestore
+```
+
+Not: Yüklenen Excel dosyalarının kendisi sunucunun `/tmp/bank_uploads` klasöründe durur;
+Firestore'da yalnızca kayıtları tutulur. Eski Supabase kayıtları taşınmamıştır.
 
 ## Modüller
 
@@ -54,7 +76,7 @@ Supabase tablosu otomatik olarak oluşturulur:
 
 ### file_manager.py
 - Dosyaları `/tmp/bank_uploads` klasöründe saklar
-- Dosya kayıtlarını Supabase'e ekler
+- Dosya kayıtlarını Firestore'a ekler
 - Son yüklenen dosyayı getir
 
 ### kpi.py
@@ -79,6 +101,6 @@ Tüm fonksiyonlarda try-except blokları mevcuttur ve hata mesajları konsola ya
 
 ## Sorunlar ve Çözümler
 
-- **Supabase bağlantısı olmadan çalışır**: Dosya kaydını istediği zaman yok sayar
+- **Giriş yapılmadan**: Dosya yükleme, listeleme ve indirme çalışmaz
 - **Excel okuma hatası**: Otomatik olarak sütun tespiti yapar
 - **DataTable sorunu**: `dash.dash_table.DataTable` kullanılıyor

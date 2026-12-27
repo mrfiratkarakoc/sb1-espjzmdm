@@ -17,6 +17,7 @@ from modules.exports import (
     safe_filename,
 )
 from modules.ui import build_layout
+from modules.firebase_backend import current_user, register_auth_routes
 from modules.kpi import compute_kpis, build_kpi_boxes
 from modules.tables import (
     build_kisi_islem_table,
@@ -30,6 +31,7 @@ from modules.tables import (
 app = Dash(__name__, suppress_callback_exceptions=True, external_stylesheets=[dbc.themes.BOOTSTRAP])
 app.title = "Banka Dashboard"
 app.layout = build_layout()
+register_auth_routes(app.server)
 
 
 # ---------------------------------------------------------
@@ -43,6 +45,9 @@ app.layout = build_layout()
     State("dosya-yukle", "filename"),
 )
 def upload_or_load_last(contents, filename):
+
+    if current_user() is None:
+        return None, [], None
 
     if contents is not None:
         try:
@@ -101,7 +106,7 @@ def upload_or_load_last(contents, filename):
 )
 def update_tables(selected, contents):
 
-    if contents is None or selected is None:
+    if current_user() is None or contents is None or selected is None:
         return [], [], [], [], [], [], []
 
     try:
@@ -146,6 +151,9 @@ def update_tables(selected, contents):
     prevent_initial_call=True,
 )
 def export_file(n_excel, n_pdf, filename, contents):
+
+    if current_user() is None:
+        return None, "Önce Google ile giriş yapın."
 
     if contents is None:
         return None, "Önce dosya yükleyin."
@@ -204,6 +212,9 @@ def update_file_list(_):
     prevent_initial_call=True,
 )
 def download_selected_file(n_clicks, selected_file):
+    if current_user() is None:
+        return None, "Önce Google ile giriş yapın."
+
     if not selected_file:
         return None, "Lütfen bir dosya seçin."
 
@@ -222,4 +233,4 @@ def download_selected_file(n_clicks, selected_file):
 
 
 if __name__ == "__main__":
-    app.run_server(debug=True)
+    app.run_server(debug=True)
