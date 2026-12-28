@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// DİKKAT: Bu dosyayı olduğu gibi yayımlamayın. milano-city-1541-01 projesinde
+// başka kurallar da var; aşağıdaki fonksiyonlar ve match bloğu onlara EKLENMELİDİR.
+//
+// Veri modeli:
+//   users/{uid}/uploaded_files/{fileId}
+//     stored_name   : string    (1-300 karakter, "/" içermez)
+//     original_name : string    (1-255 karakter)
+//     uploaded_at   : timestamp (oluşturma anı)
+// Kayıtları yalnızca sahibi okur ve oluşturur; güncelleme ve silme kapalıdır.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidUpload(data) {
+      return data.keys().hasAll(['stored_name', 'original_name', 'uploaded_at'])
+        && data.keys().hasOnly(['stored_name', 'original_name', 'uploaded_at'])
+        && data.stored_name is string
+        && data.stored_name.size() > 0
+        && data.stored_name.size() <= 300
+        && data.stored_name.matches('^[^/]+$')
+        && data.original_name is string
+        && data.original_name.size() > 0
+        && data.original_name.size() <= 255
+        && data.uploaded_at is timestamp
+        && data.uploaded_at > request.time - duration.value(5, 'm')
+        && data.uploaded_at < request.time + duration.value(5, 'm');
+    }
+
+    match /users/{userId}/uploaded_files/{fileId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId) && request.query.limit <= 100;
+      allow create: if isOwner(userId) && isValidUpload(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}
