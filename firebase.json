@@ -1,5 +1,7 @@
 {
   "firestore": {
-    "indexes": "firestore.indexes.json"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "eur3"
   }
 }
