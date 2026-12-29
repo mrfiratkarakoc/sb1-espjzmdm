@@ -47,22 +47,21 @@ Uygulama `http://localhost:8050` adresinde çalışır.
 
 ## Firebase
 
-Proje: `milano-city-1541-01`
+Proje: `milano-banka-ccc468` (yalnızca bu uygulama için)
 
 Veriler `users/{uid}/uploaded_files` koleksiyonunda tutulur. Sunucu, servis hesabı anahtarı
 kullanmaz; Firestore'a kullanıcının kimlik jetonuyla erişir.
 
-İlk kurulumda (Google girişini açmak ve kuralları yayımlamak için):
+Google girişi ve Firestore veritabanı (`eur3`) bu projede açıktır. Uygulamayı başka bir alan
+adında yayımlayacaksanız Firebase Console > Authentication > Settings > Authorized domains
+listesine ekleyin.
 
-1. Firebase Console > Authentication > Sign-in method bölümünden **Google**'ı etkinleştirin.
-2. Uygulamayı başka bir alan adında yayımlayacaksanız Authentication > Settings >
-   Authorized domains listesine ekleyin (`localhost` listede olmalı).
-3. Veritabanı yoksa Firebase Console > Firestore Database bölümünden oluşturun.
-4. **Kuralları birleştirerek** ekleyin. Projede başka bir uygulamanın kuralları da var;
-   `firestore.rules` dosyasını olduğu gibi yapıştırmayın ya da yayımlamayın, yoksa onlar silinir.
-   Console'daki mevcut kuralları koruyup bu dosyadaki fonksiyonları ve `match` bloğunu
-   `match /databases/{database}/documents { ... }` içine ekleyin. Bu yüzden `firebase.json`
-   kuralları bilerek yayımlamaz.
+Kuralları değiştirdiğinizde yayımlamak için:
+
+```bash
+npx -y firebase-tools@latest login
+npx -y firebase-tools@latest deploy --only firestore
+```
 
 Not: Yüklenen Excel dosyalarının kendisi sunucunun `/tmp/bank_uploads` klasöründe durur;
 Firestore'da yalnızca kayıtları tutulur. Eski Supabase kayıtları taşınmamıştır.

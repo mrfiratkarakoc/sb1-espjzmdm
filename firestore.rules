@@ -1,8 +1,5 @@
 rules_version = '2';
 
-// DİKKAT: Bu dosyayı olduğu gibi yayımlamayın. milano-city-1541-01 projesinde
-// başka kurallar da var; aşağıdaki fonksiyonlar ve match bloğu onlara EKLENMELİDİR.
-//
 // Veri modeli:
 //   users/{uid}/uploaded_files/{fileId}
 //     stored_name   : string    (1-300 karakter, "/" içermez)
