@@ -1,4 +1,52 @@
+import re
+import unicodedata
+
 import pandas as pd
+
+# Kelime sınırları: rakam ve alt çizgi de sınır sayılır ("KIRA2026", "SU_FATURASI").
+_BAS = r"(?<![^\W\d_])"
+_SON = r"(?![^\W\d_])"
+
+# Desenler _normalize() çıktısına uygulanır: küçük harf, "ı" yerine "i".
+# Kısa kelimeler yalnızca tam kelime olarak (Türkçe ekleriyle) aranır; aksi halde
+# "su" -> "Suat", "kira" -> "Kiraz", "gaz" -> "Mağaza/Gazi" gibi kelimeleri de yakalar.
+_KOMISYON = re.compile(rf"komisyon|ücret|ucret|{_BAS}fees?{_SON}")
+_DEPOZITO = re.compile(r"depozito|deposit")
+# Bankalar bazen boşluğu düşürür: "EVKIRASI", "OCAKKIRA" (_normalize sonrası yazımla).
+_KIRA_ON_EK = (
+    r"(?:ev|daire|d[üu]kkan|i[şs]yeri|ofis|depo|ocak|[şs]ubat|mart|nisan|mayis|haziran"
+    r"|temmuz|a[ğg]ustos|eyl[üu]l|ekim|kasim|aralik)?"
+)
+_KIRA = re.compile(
+    rf"{_BAS}(?:"
+    rf"{_KIRA_ON_EK}kira(?:"
+    r"si(?:ni|nin|na|nda|ndan)?|yi|ya|da|dan|nin"
+    r"|m(?:i|iz|izi)?"
+    r"|lar(?:i|in|inin|ini)?"
+    r"|lik|lama(?:si)?|lanan|lanma(?:si)?"
+    r"|ci(?:si|sinin|sindan|nin|dan|ya|lar|lari|lardan|m|miz)?"
+    r")?(?:dir)?"
+    r"|rent"
+    rf"){_SON}"
+)
+_TUKETIM = re.compile(
+    r"elektrik|utility|consumption"
+    rf"|{_BAS}(?:içme|icme|atik)?su(?:yu|yun|yunun|lar|lari)?{_SON}"
+    # "doğalgaz" ekleriyle; "başkentgaz", "izmirgaz" gibi dağıtıcılar "gaz" ile biter.
+    r"|do[ğg]al\s*gaz"
+    rf"|{_BAS}(?!(?:bo|il)gaz)[^\W\d_]*gaz{_SON}"
+)
+
+
+def _normalize(text):
+    """Büyük/küçük harf ve Türkçe i/ı farkını gider ("KİRA", "KIRA" -> "kira")"""
+    text = unicodedata.normalize("NFC", str(text)).replace("\u0307", "")
+    return text.replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
+
+
+def _category_mask(aciklamalar, desen):
+    """Açıklaması desene uyan satırları işaretle"""
+    return aciklamalar.map(lambda x: pd.notna(x) and bool(desen.search(_normalize(x)))).astype(bool)
 
 
 def build_kisi_islem_table(df, tarih_kolon, tutar_kolon, aciklama_kolon):
@@ -47,8 +95,7 @@ def build_komisyon_table(df, tutar_kolon, aciklama_kolon):
     try:
         df_copy = df.copy()
         df_copy[tutar_kolon] = pd.to_numeric(df_copy[tutar_kolon], errors='coerce')
-        komisyon_keywords = ['komisyon', 'fee', 'ücret']
-        mask = df_copy[aciklama_kolon].astype(str).str.lower().str.contains('|'.join(komisyon_keywords), na=False)
+        mask = _category_mask(df_copy[aciklama_kolon], _KOMISYON)
         df_komisyon = df_copy[mask]
 
         table_data = [
@@ -69,8 +116,7 @@ def build_depozito_table(df, tutar_kolon, aciklama_kolon):
     try:
         df_copy = df.copy()
         df_copy[tutar_kolon] = pd.to_numeric(df_copy[tutar_kolon], errors='coerce')
-        depozito_keywords = ['depozito', 'deposit']
-        mask = df_copy[aciklama_kolon].astype(str).str.lower().str.contains('|'.join(depozito_keywords), na=False)
+        mask = _category_mask(df_copy[aciklama_kolon], _DEPOZITO)
         df_depozito = df_copy[mask]
 
         table_data = [
@@ -91,8 +137,7 @@ def build_kira_table(df, tutar_kolon, aciklama_kolon):
     try:
         df_copy = df.copy()
         df_copy[tutar_kolon] = pd.to_numeric(df_copy[tutar_kolon], errors='coerce')
-        kira_keywords = ['kira', 'rent']
-        mask = df_copy[aciklama_kolon].astype(str).str.lower().str.contains('|'.join(kira_keywords), na=False)
+        mask = _category_mask(df_copy[aciklama_kolon], _KIRA)
         df_kira = df_copy[mask]
 
         table_data = [
@@ -113,8 +158,7 @@ def build_tuketim_table(df, tutar_kolon, aciklama_kolon):
     try:
         df_copy = df.copy()
         df_copy[tutar_kolon] = pd.to_numeric(df_copy[tutar_kolon], errors='coerce')
-        tuketim_keywords = ['elektrik', 'su', 'gaz', 'utility', 'consumption']
-        mask = df_copy[aciklama_kolon].astype(str).str.lower().str.contains('|'.join(tuketim_keywords), na=False)
+        mask = _category_mask(df_copy[aciklama_kolon], _TUKETIM)
         df_tuketim = df_copy[mask]
 
         table_data = [
