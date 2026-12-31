@@ -85,6 +85,8 @@ Firestore'da yalnızca kayıtları tutulur. Eski Supabase kayıtları taşınmam
 ### tables.py
 - Farklı işlem türleri için tablolar oluşturur
 - İşlemleri açıklama sütununa göre filtreleyerek kategorize eder
+- Kısa kelimeleri tam kelime olarak arar ("su", "Suat" ile eşleşmez) ve büyük harfli Türkçe yazımı tanır ("KİRA")
+- Testler: `python -m unittest test_tables`
 
 ### exports.py
 - DataFrame'i Excel veya PDF'ye dönüştürür
